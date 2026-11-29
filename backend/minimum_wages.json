@@ -1,0 +1,33 @@
+{
+  "_README": "Fill every TODO from the official state Labour Department minimum-wage notification. Values are rupees. Leave null until verified - a null rate means no warning is spoken. Do not guess.",
+  "bihar": {
+    "names": {"en": "Bihar", "hi": "बिहार", "od": "ବିହାର", "bn": "বিহার"},
+    "source": "TODO: notification number + URL",
+    "effective_from": "TODO: YYYY-MM-DD",
+    "rates": {
+      "unskilled":    {"day": null, "month": null},
+      "semi_skilled": {"day": null, "month": null},
+      "skilled":      {"day": null, "month": null}
+    }
+  },
+  "odisha": {
+    "names": {"en": "Odisha", "hi": "ओडिशा", "od": "ଓଡ଼ିଶା", "bn": "ওড়িশা"},
+    "source": "TODO: notification number + URL",
+    "effective_from": "TODO: YYYY-MM-DD",
+    "rates": {
+      "unskilled":    {"day": null, "month": null},
+      "semi_skilled": {"day": null, "month": null},
+      "skilled":      {"day": null, "month": null}
+    }
+  },
+  "west_bengal": {
+    "names": {"en": "West Bengal", "hi": "पश्चिम बंगाल", "od": "ପଶ୍ଚିମବଙ୍ଗ", "bn": "পশ্চিমবঙ্গ"},
+    "source": "TODO: notification number + URL",
+    "effective_from": "TODO: YYYY-MM-DD",
+    "rates": {
+      "unskilled":    {"day": null, "month": null},
+      "semi_skilled": {"day": null, "month": null},
+      "skilled":      {"day": null, "month": null}
+    }
+  }
+}

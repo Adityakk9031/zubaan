@@ -1,0 +1,41 @@
+{
+  "worker": {
+    "rate": 6000,
+    "rate_unit": "month",
+    "days": null,
+    "payday": null,
+    "advance": 3000,
+    "advance_cut_per_day": 1000,
+    "site": null,
+    "work_type": "cooking",
+    "leave_allowed_per_month": 2,
+    "evidence": {
+      "rate": "মাসে ছয় হাজার টাকা মাইনে",
+      "rate_unit": "মাসে ছয় হাজার টাকা মাইনে",
+      "advance": "তিন হাজার টাকা অগ্রিম নিয়েছি",
+      "advance_cut_per_day": "মাসে এক হাজার কাটবে",
+      "work_type": "রান্নার কাজ",
+      "leave_allowed_per_month": "মাসে দুই দিন ছুটি"
+    }
+  },
+  "other": {
+    "rate": 6000,
+    "rate_unit": "month",
+    "days": null,
+    "payday": "monthly",
+    "advance": 3000,
+    "advance_cut_per_day": 1000,
+    "site": null,
+    "work_type": "cooking",
+    "leave_allowed_per_month": 1,
+    "evidence": {
+      "rate": "महीने के छह हज़ार देंगे",
+      "rate_unit": "महीने के छह हज़ार",
+      "payday": "हर महीने की सात तारीख़ को पैसा",
+      "advance": "तीन हज़ार एडवांस दिया",
+      "advance_cut_per_day": "महीने के एक हज़ार कटेंगे",
+      "work_type": "खाना बनाने का काम",
+      "leave_allowed_per_month": "महीने में एक छुट्टी"
+    }
+  }
+}

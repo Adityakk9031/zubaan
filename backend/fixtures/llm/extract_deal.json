@@ -1,0 +1,40 @@
+{
+  "worker": {
+    "rate": 600,
+    "rate_unit": "day",
+    "days": 10,
+    "payday": "saturday",
+    "advance": 2000,
+    "advance_cut_per_day": 200,
+    "site": null,
+    "work_type": null,
+    "evidence": {
+      "rate": "ଦିନକୁ ଛଅ ଶହ ଟଙ୍କା ଦେବେ",
+      "rate_unit": "ଦିନକୁ ଛଅ ଶହ ଟଙ୍କା",
+      "days": "ଦଶ ଦିନର କାମ",
+      "payday": "ଶନିବାର ଦିନ ପଇସା ମିଳିବ",
+      "advance": "ଦୁଇ ହଜାର ଟଙ୍କା ଆଗୁଆ ନେଇଛି",
+      "advance_cut_per_day": "ଦିନକୁ ଦୁଇ ଶହ କଟିବ"
+    }
+  },
+  "other": {
+    "rate": 550,
+    "rate_unit": "day",
+    "days": 10,
+    "payday": "sunday",
+    "advance": 2000,
+    "advance_cut_per_day": 200,
+    "site": "Kankarbagh, Patna",
+    "work_type": null,
+    "evidence": {
+      "rate": "रोज़ के साढ़े पाँच सौ रुपये",
+      "rate_unit": "रोज़ के",
+      "days": "दस दिन का काम",
+      "payday": "रविवार को पैसा मिलेगा",
+      "advance": "दो हज़ार पेशगी दिया",
+      "advance_cut_per_day": "रोज़ दो सौ कटेगा",
+      "site": "साइट कंकड़बाग, पटना"
+    }
+  },
+  "_note": "other.payday is deliberately invented (its evidence is not in the transcript) to show the guard dropping it."
+}

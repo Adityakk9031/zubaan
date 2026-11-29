@@ -1,0 +1,80 @@
+# Render Blueprint — New → Blueprint → pick this repo.
+# Two services, both on the FREE plan:
+#   zubaan-api  FastAPI backend. Data + audio live in Supabase Postgres (DATABASE_URL).
+#               A keep-alive loop inside it pings its own URL every 15 s so the free tier never sleeps.
+#   zubaan-app  The Expo app built for the web; open its URL on your phone (HTTPS, mic works).
+# After the first deploy, fill the `sync: false` values in the dashboard, then redeploy zubaan-app.
+services:
+  - type: web
+    name: zubaan-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && ./scripts/fetch_fonts.sh
+    startCommand: ./scripts/start.sh
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false            # Supabase → Connect → "Session pooler" string (port 5432). Not the direct db.<ref> host.
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: CHECK_TOKEN
+        generateValue: true    # protects /health/deep (it spends a few Sarvam credits); copy it from the dashboard
+      - key: SIGNING_SECRET
+        generateValue: true    # signs audio / PDF / ZIP links
+      # ── login (phone + OTP via Supabase Auth). Leave AUTH_MODE=off until Supabase phone login is set up.
+      - key: AUTH_MODE
+        value: "off"           # off | supabase
+      - key: SUPABASE_URL
+        sync: false            # https://<project-ref>.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false            # sb_publishable_...
+      - key: SUPABASE_JWT_SECRET
+        sync: false            # only for legacy HS256 projects; may stay empty
+      - key: MOCK
+        value: "false"
+      - key: SEED_DEMO
+        value: "true"          # adds Ramesh / Sharma ji / Sunita once (skipped if data exists)
+      - key: KEEPALIVE_INTERVAL_SECONDS
+        value: "15"            # self-ping period; Render sets RENDER_EXTERNAL_URL automatically
+      - key: STT_MODEL
+        value: saaras:v4
+      - key: STT_MODE
+        value: codemix
+      - key: TTS_MODEL
+        value: bulbul:v3
+      - key: TTS_SPEAKER
+        value: shubh
+      - key: SARVAM_LLM_BASE_URL
+        value: https://api.sarvam.ai/v1
+      - key: LLM_MODEL
+        value: sarvam-105b
+      - key: LLM_FALLBACK_BASE_URL
+        value: https://api.sarvam.ai/v2
+      - key: LLM_FALLBACK_MODEL
+        value: deepseekv4.1-flash-1017
+      - key: LLM_REASONING_EFFORT
+        value: low
+
+  - type: web
+    name: zubaan-app
+    runtime: static
+    rootDir: mobile
+    buildCommand: npm ci && npx expo export --platform web
+    staticPublishPath: dist
+    autoDeploy: true
+    routes:
+      - type: rewrite          # single-page app: every path serves index.html
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: EXPO_PUBLIC_API_URL
+        sync: false            # the zubaan-api URL, e.g. https://zubaan-api.onrender.com (baked in at build time)
+      - key: EXPO_PUBLIC_SUPABASE_URL
+        sync: false            # https://<project-ref>.supabase.co   (leave both empty = no login screen)
+      - key: EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false            # sb_publishable_...  (publishable only, never the secret key)

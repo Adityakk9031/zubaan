@@ -17,8 +17,8 @@ Everything runs online:
 | Key | Where to get it | Goes into |
 |---|---|---|
 | `DATABASE_URL` | Supabase → **Connect** → **Session pooler** (port 5432) | `backend/.env`, Render zubaan-api |
-| `SUPABASE_URL` | Supabase → Project Settings → API (`https://<ref>.supabase.co`) | `backend/.env` + `mobile/.env` (as `EXPO_PUBLIC_SUPABASE_URL`), both Render services |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys (`sb_publishable_…`) | `backend/.env` + `mobile/.env` (as `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), both Render services |
+| `CLERK_SECRET_KEY` | dashboard.clerk.com → **API keys** → Secret key (`sk_test_…`) | `backend/.env`, Render zubaan-api |
+| `CLERK_PUBLISHABLE_KEY` | dashboard.clerk.com → **API keys** (`pk_test_…`) | already filled in `backend/.env`, `mobile/.env` and `render.yaml` |
 | `SARVAM_API_KEY` | dashboard.sarvam.ai | `backend/.env`, Render zubaan-api |
 | `CHECK_TOKEN`, `SIGNING_SECRET` | any long random strings (`openssl rand -hex 32`). Render generates its own | `backend/.env` (Render: automatic) |
 | `EXPO_PUBLIC_API_URL` | the zubaan-api URL after step 3 | `mobile/.env`, Render zubaan-app |
@@ -55,14 +55,13 @@ Alternatively, skip this step: on Render, with `SEED_DEMO=true`, the backend cre
 3. On **zubaan-api → Environment**, fill:
    - `DATABASE_URL`
    - `SARVAM_API_KEY`
-   - `SUPABASE_URL`
-   - `SUPABASE_PUBLISHABLE_KEY`
+   - `CLERK_SECRET_KEY`
 
-   `CHECK_TOKEN` and `SIGNING_SECRET` are generated for you. Keep `AUTH_MODE=off` for now.
+   `CHECK_TOKEN` and `SIGNING_SECRET` are generated for you. Login (`AUTH_MODE=clerk`) and the Clerk publishable key are already set in `render.yaml`.
 4. Deploy, then check `https://<zubaan-api>.onrender.com/health`.
 5. On **zubaan-app → Environment**, fill:
    - `EXPO_PUBLIC_API_URL` (the zubaan-api URL)
-   - `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, but **only once step 5 is done**; leave them empty for now.
+   - (`EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` are already set in `render.yaml`.)
 
    Then **Manual Deploy → Clear build cache & deploy**. Every `EXPO_PUBLIC_*` value is built into the app, so redeploy after any change.
 6. Open the zubaan-app URL on your phone and allow the microphone.
@@ -83,29 +82,26 @@ In the app: ⚙️ (top right of Home) → **System check**. This screen is reac
 
 The same check is available at `https://<zubaan-api>.onrender.com/health/deep?token=<CHECK_TOKEN>`. If `DATABASE_URL` or a key is wrong, the backend still starts, so the check can tell you what's broken.
 
-### 5. Turn on phone login (Supabase Auth)
+### 5. Login (Clerk)
 
-**Why this choice:** for workers who may not read well, phone number + 6-digit code is the easiest login. There's nothing to remember, the screen is just digits on a big keypad, and it all stays in the same Supabase project. Each person then sees only their own deals, and audio, PDF and ZIP links are signed so they only open for people who were given them.
+Login uses **Clerk**, with whatever you switch on in the Clerk dashboard (**User & authentication**):
 
-1. **Turn on phone sign-in.** In Supabase go to **Authentication → Sign In / Providers → Phone**, enable it, and choose an SMS provider (Twilio is simplest). Supabase requires a provider to be configured even for test numbers. A free Twilio trial account's SID and auth token are enough to start.
-2. **Add test numbers** (no SMS is sent and there's no cost). Under **Test Phone Numbers and OTPs**, add the following:
+- phone number + code
+- email + code
+- Google
 
-   ```
-   919000000001=123456,919000000002=123456,919000000003=123456,919000000004=123456
-   ```
+The app shows Clerk's own sign-in box, so new methods appear without code changes.
 
-   - These numbers log in as the demo people: Ramesh, Sharma ji, Sunita and Mrs. Gupta.
-   - Add your own and your testers' numbers the same way (country code, no `+`).
-   - Set **Test OTPs valid until** to a date a few months away.
-3. **Check the JWT keys.** In **Project Settings → JWT Keys**:
-   - New asymmetric keys (ES256/RS256): nothing to do. The server checks tokens against Supabase's public keys.
-   - Legacy HS256 secret: either paste it into `SUPABASE_JWT_SECRET` on zubaan-api, or leave it empty and the server asks Supabase each time, which is slower.
-4. **Turn it on in Render:**
-   - zubaan-api: `AUTH_MODE=supabase`.
-   - zubaan-app: set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then **Clear build cache & deploy**.
-5. **Try it.** Open the app, enter `9000000001`, then code `123456`, and you're Ramesh. A new number goes to a short sign-up screen (name, worker or contractor or employer, language, optional last 4 Aadhaar digits).
-
-**Real SMS to Indian numbers** needs DLT registration (an Indian telecom rule for business SMS: registered sender ID and message template). Do that through your SMS provider before launch, then remove the test numbers.
+- **Setup:** only `CLERK_SECRET_KEY` needs adding (Render zubaan-api and `backend/.env`). The publishable key, `AUTH_MODE=clerk` and the allowed site are already in `render.yaml`.
+- **First login:** a short screen asks name, **thekedar / mazdoor / employer**, language and mobile number.
+  - The mobile number links the two sides. If the thekedar already made a deal with that number, it appears straight away.
+  - If you signed in with your phone, the number is filled in and locked.
+- **Who sees what:** each person sees only the deals they are part of, as worker or as the other side.
+- **Test logins (Clerk development project, no SMS or email sent, code `424242`):**
+  - Emails: any address with `+clerk_test`, e.g. `ramesh+clerk_test@example.com`, `sharma+clerk_test@example.com`.
+  - Phones: US test numbers `+1 201 555 0100` … `0199`.
+  - **Demo:** log in as `ramesh+clerk_test@example.com`, enter mobile `9000000001` on the first screen → you're the seeded Ramesh with his deals. `sharma+clerk_test@example.com` + `9000000002` → Sharma ji.
+- **Sign out:** ⚙️ → System check → Login → Sign out.
 
 ### 6. Optional: installable Android app
 
@@ -169,7 +165,7 @@ backend/
   zubaan/
     api.py                   FastAPI app, /ping, /media/<key>, keep-alive start-up
     keepalive.py             the self-ping loop
-    auth.py signing.py       phone login (Supabase token check, per-person access) + signed links
+    auth.py signing.py       Clerk login (token check, thekedar/mazdoor linking, per-person access) + signed links
     check.py                 System check (Supabase + Sarvam, real calls)
     db.py                    Supabase Postgres (psycopg pool, session pooler, sslmode=require)
     storage.py               audio in the `media` table
@@ -239,4 +235,4 @@ The full flow tests (deal → seal → verify, hisab, BOCW, proof ZIP, Ghar) dro
 - [ ] Have a lawyer or legal aid check the BSA §63 Part A template against the prescribed form.
 - [ ] If `sarvam-105b` rejects `reasoning_effort=low`, set `LLM_REASONING_EFFORT=none` in Render.
 - [ ] Set `SEED_DEMO=false` once the demo data is no longer needed.
-- [ ] Before launch: DLT registration for SMS in India, then remove the Supabase test phone numbers.
+- [ ] Before launch: switch Clerk to a production instance (new pk_live_/sk_live_ keys) and check SMS delivery to Indian numbers there.

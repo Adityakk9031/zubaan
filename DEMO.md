@@ -7,15 +7,12 @@ The deal is recorded on Phone A, with the phone passed between them. Within abou
 ## Before recording (one time)
 
 1. Deploy on Render and run **System check** until it's all ✅ (see README, steps 3–4).
-2. **Turn on login** (README, step 5). This is what gives each phone its own profile:
-   - In Supabase, go to Authentication → Sign In / Providers → Phone and enable it (any SMS provider; a Twilio trial is fine).
-   - Under **Test Phone Numbers and OTPs**, add `919000000001=123456,919000000002=123456`.
-   - On Render, set `AUTH_MODE=supabase` on zubaan-api.
-   - On Render, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` on zubaan-app, then **Clear build cache & deploy**.
+2. **Login is Clerk.** Add `CLERK_SECRET_KEY` (sk_test_…) on Render → zubaan-api → Environment. Everything else is already set in `render.yaml`.
 3. On both phones, open the zubaan-app URL and add it to the home screen (Share → Add to Home Screen), so it looks like an app.
-4. Log in on each phone:
-   - **Phone A:** number `9000000002`, code `123456` → Sharma ji.
-   - **Phone B:** number `9000000001`, code `123456` → Ramesh.
+4. Log in on each phone. Clerk test logins never send email or SMS; the code is always **424242**.
+   - **Phone A:** `sharma+clerk_test@example.com` → code `424242` → first screen: name *Sharma ji*, role **Thekedar**, mobile `9000000002` → you're the seeded Sharma ji.
+   - **Phone B:** `ramesh+clerk_test@example.com` → code `424242` → name *Ramesh*, role **Mazdoor**, mobile `9000000001` → you're the seeded Ramesh.
+   - With your real phone number or Google instead, the flow is the same.
 5. Allow the microphone on Phone A and turn the volume up on both phones.
 
 Without login (`AUTH_MODE=off`), both phones show everything. The sync still works, but there are no separate profiles.

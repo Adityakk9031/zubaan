@@ -45,9 +45,9 @@ class Settings:
     data_dir: Path
     public_base_url: str
     database_url: str
-    supabase_url: str
-    supabase_publishable_key: str
-    supabase_jwt_secret: str
+    clerk_publishable_key: str
+    clerk_secret_key: str
+    clerk_authorized_parties: str
     auth_mode: str
     signing_secret: str
 
@@ -79,10 +79,9 @@ def get_settings() -> Settings:
         data_dir=Path(os.getenv("DATA_DIR", BACKEND_DIR / "data")),
         public_base_url=os.getenv("PUBLIC_BASE_URL", "").rstrip("/"),
         database_url=os.getenv("DATABASE_URL", "").strip(),
-        # keep only https://<ref>.supabase.co even if a /rest/v1/ or /auth/v1 URL was pasted
-        supabase_url=re.sub(r"(\.supabase\.co)/.*$", r"\1", os.getenv("SUPABASE_URL", "").strip()).rstrip("/"),
-        supabase_publishable_key=os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip(),
-        supabase_jwt_secret=os.getenv("SUPABASE_JWT_SECRET", "").strip(),
+        clerk_publishable_key=os.getenv("CLERK_PUBLISHABLE_KEY", "").strip(),
+        clerk_secret_key=os.getenv("CLERK_SECRET_KEY", "").strip(),
+        clerk_authorized_parties=os.getenv("CLERK_AUTHORIZED_PARTIES", "").strip(),
         auth_mode=os.getenv("AUTH_MODE", "off").strip().lower(),
         signing_secret=(os.getenv("SIGNING_SECRET") or os.getenv("CHECK_TOKEN") or "").strip(),
     )

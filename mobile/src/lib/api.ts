@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { accessToken } from './supabase';
+import { accessToken } from './clerk';
 import type { Balance, DeepCheck, BocwProgress, Deal, HisabReply, LedgerEntry, Party, Prompt, ProofInfo, Speech } from './types';
 
 /**
@@ -51,8 +51,8 @@ async function audioForm(uri: string, fields: Record<string, string | number | u
 
 export const api = {
   health: () => req<{ ok: boolean; mock: boolean; auth: string; startup_error: string | null; keepalive: string | null }>('/health'),
-  me: () => req<{ auth: string; phone: string | null; party: Party | null }>('/me'),
-  registerMe: (p: { name: string; role: Party['role']; language: Party['language']; aadhaar_last4?: string | null }) =>
+  me: () => req<{ auth: string; user_id: string | null; account: { name?: string | null; phones?: string[]; emails?: string[] } | null; party: Party | null }>('/me'),
+  registerMe: (p: { name: string; role: Party['role']; language: Party['language']; phone?: string | null; aadhaar_last4?: string | null }) =>
     req<Party>('/me', json('POST', p)),
   deepCheck: (token: string) => req<DeepCheck>(`/health/deep?token=${encodeURIComponent(token)}`),
   parties: () => req<Party[]>('/parties'),

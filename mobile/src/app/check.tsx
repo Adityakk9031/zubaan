@@ -51,7 +51,7 @@ export default function SystemCheck() {
     }
   };
 
-  const { enabled, session, party, signOut } = useAuth();
+  const { enabled, signedIn, account, party, signOut } = useAuth();
   const allOk = server?.ok && deep?.ok;
 
   return (
@@ -93,12 +93,13 @@ export default function SystemCheck() {
         <SectionTitle icon="key" color={C.worker}>लॉगिन · Login</SectionTitle>
         {!enabled ? (
           <Row ok title="लॉगिन बंद · Login off (open app)"
-            hint="To turn on phone login: set EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY on zubaan-app, AUTH_MODE=supabase on zubaan-api." />
+            hint="To turn on login: set EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY on zubaan-app, and AUTH_MODE=clerk + CLERK_PUBLISHABLE_KEY + CLERK_SECRET_KEY on zubaan-api." />
         ) : (
-          <Row ok={!!session && !!party} title={session ? `${party?.name ?? 'नया · not registered'} · ${session.user.phone ?? ''}` : 'लॉग इन नहीं · Not logged in'}
-            hint={server?.ok && session && server.auth === 'off'
-              ? 'The app has login on but the server has AUTH_MODE=off: set AUTH_MODE=supabase on zubaan-api.' : undefined}>
-            {session ? <BigButton small icon="log-out" variant="ghost" label="लॉग आउट · Sign out" onPress={signOut} /> : null}
+          <Row ok={signedIn && !!party}
+            title={signedIn ? `${party?.name ?? 'नया · not registered'} · ${account?.phones?.[0] ?? account?.emails?.[0] ?? ''}` : 'लॉग इन नहीं · Not logged in'}
+            hint={server?.ok && signedIn && server.auth === 'off'
+              ? 'The app has login on but the server has AUTH_MODE=off: set AUTH_MODE=clerk on zubaan-api.' : undefined}>
+            {signedIn ? <BigButton small icon="log-out" variant="ghost" label="लॉग आउट · Sign out" onPress={signOut} /> : null}
           </Row>
         )}
       </Card>

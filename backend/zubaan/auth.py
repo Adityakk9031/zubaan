@@ -1,21 +1,22 @@
-"""Login + per-person access (AUTH_MODE=supabase). With AUTH_MODE=off (default) everything is open.
+"""Login with Clerk + per-person access (AUTH_MODE=clerk). With AUTH_MODE=off everything is open.
 
 How it works
-  1. The app signs in with Supabase Auth (phone + 6-digit SMS code) and sends
-     `Authorization: Bearer <access_token>` with every API call.
-  2. We verify that token:
-       ES256/RS256 (new asymmetric signing keys) -> public keys from <SUPABASE_URL>/auth/v1/.well-known/jwks.json
-       HS256 + SUPABASE_JWT_SECRET (legacy)      -> verified locally
-       HS256 without the secret                  -> asked to Supabase (GET /auth/v1/user), cached until expiry
-     and check aud="authenticated", iss=<SUPABASE_URL>/auth/v1, expiry.
-  3. The token's phone number is matched to a person in `parties` (last 10 digits).
-     No match yet -> only /me works, so the app can register them (POST /me).
-  4. Access: you see deals where you are the worker or the other side, the people in those deals
-     and the people you added, and ledger entries of your deals.
-  Audio/PDF/ZIP links carry a signature instead of the header (see signing.py).
+  1. The app signs in with Clerk (phone + code, email + code, or Google — whatever is enabled in the
+     Clerk dashboard) and sends `Authorization: Bearer <Clerk session token>` with every API call.
+  2. We verify the token (RS256) with Clerk's public keys: <Frontend API>/.well-known/jwks.json.
+     The Frontend API host is read from CLERK_PUBLISHABLE_KEY (pk_test_<base64 host$>), so no extra setting.
+     Checked: signature, exp/nbf, iss = Frontend API, and azp ∈ CLERK_AUTHORIZED_PARTIES when that is set.
+  3. The Clerk user (`sub`) is linked to ONE person in `parties` (worker / thekedar / employer):
+       - already linked                  -> that person
+       - Clerk account has a verified phone that matches a person nobody has claimed yet
+         (e.g. the thekedar added Ramesh with his number) -> linked automatically, deals show up
+       - otherwise the app shows the short sign-up screen (POST /me: name, role, language, phone)
+  4. Access: you see deals where you are the worker or the other side, the people in those deals and the
+     people you added, and ledger entries of your deals. Audio/PDF/ZIP links are signed (signing.py).
 """
 from __future__ import annotations
 
+import base64
 import logging
 import re
 import threading
@@ -35,7 +36,7 @@ SIGNED = re.compile(r"^/media/.+|^/deals/\d+/(proof\.zip|summary\.pdf)$|^/partie
 
 
 def enabled() -> bool:
-    return get_settings().auth_mode == "supabase"
+    return get_settings().auth_mode == "clerk"
 
 
 # ── phone numbers ───────────────────────────────────────────────────────
@@ -50,67 +51,105 @@ def normalize_phone(p: str | None) -> str | None:
     return "+" + digits
 
 
-def party_for_phone(phone: str | None) -> dict | None:
-    digits = re.sub(r"\D", "", phone or "")
-    if len(digits) < 10:
+def _last10(p: str | None) -> str | None:
+    digits = re.sub(r"\D", "", p or "")
+    return digits[-10:] if len(digits) >= 10 else None
+
+
+def party_by_phone(phone: str | None, unclaimed_only: bool = False) -> dict | None:
+    last10 = _last10(phone)
+    if not last10:
         return None
-    return db.one("SELECT * FROM parties WHERE right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) = ? "
-                  "ORDER BY id LIMIT 1", digits[-10:])
+    extra = " AND auth_user_id IS NULL" if unclaimed_only else ""
+    return db.one("SELECT * FROM parties WHERE right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) = ?"
+                  + extra + " ORDER BY id LIMIT 1", last10)
 
 
-# ── token verification ──────────────────────────────────────────────────
+# ── Clerk ───────────────────────────────────────────────────────────────
+
+def frontend_api() -> str:
+    """https://<instance>.clerk.accounts.dev, decoded from the publishable key."""
+    pk = get_settings().clerk_publishable_key
+    m = re.fullmatch(r"pk_(?:test|live)_(.+)", pk)
+    if not m:
+        raise HTTPException(500, "AUTH_MODE=clerk but CLERK_PUBLISHABLE_KEY is missing or not pk_test_/pk_live_")
+    b64 = m.group(1)
+    host = base64.b64decode(b64 + "=" * (-len(b64) % 4)).decode().rstrip("$")
+    return f"https://{host}"
+
+
 _jwks_client: jwt.PyJWKClient | None = None
-_user_cache: dict[str, tuple[float, dict]] = {}
-_lock = threading.Lock()
 
 
 def _jwks() -> jwt.PyJWKClient:
     global _jwks_client
     if _jwks_client is None:
-        url = f"{get_settings().supabase_url}/auth/v1/.well-known/jwks.json"
-        _jwks_client = jwt.PyJWKClient(url, cache_keys=True, lifespan=600)   # Supabase caches 10 min too
+        _jwks_client = jwt.PyJWKClient(f"{frontend_api()}/.well-known/jwks.json", cache_keys=True, lifespan=3600)
     return _jwks_client
 
 
 def verify_token(token: str) -> dict:
-    """Returns the token's claims ({sub, phone, ...}) or raises HTTPException(401)."""
-    s = get_settings()
-    if not s.supabase_url:
-        raise HTTPException(500, "AUTH_MODE=supabase but SUPABASE_URL is not set")
-    issuer = f"{s.supabase_url}/auth/v1"
+    """Returns the token's claims ({sub, sid, azp, ...}) or raises HTTPException(401)."""
     try:
-        alg = jwt.get_unverified_header(token).get("alg")
-        if alg in ("ES256", "RS256"):
-            key = _jwks().get_signing_key_from_jwt(token).key
-            return jwt.decode(token, key, algorithms=[alg], audience="authenticated", issuer=issuer)
-        if alg == "HS256" and s.supabase_jwt_secret:
-            return jwt.decode(token, s.supabase_jwt_secret, algorithms=["HS256"], audience="authenticated", issuer=issuer)
+        key = _jwks().get_signing_key_from_jwt(token).key
+        claims = jwt.decode(token, key, algorithms=["RS256"], issuer=frontend_api(),
+                            options={"require": ["exp", "sub"], "verify_aud": False}, leeway=10)
     except jwt.ExpiredSignatureError:
         raise HTTPException(401, "login expired — sign in again")
     except jwt.PyJWTError as e:
         raise HTTPException(401, f"invalid login token ({e})")
+    allowed = [p.strip().rstrip("/") for p in get_settings().clerk_authorized_parties.split(",") if p.strip()]
+    if allowed and claims.get("azp") and claims["azp"].rstrip("/") not in allowed:
+        raise HTTPException(401, "login token is for another site")
+    return claims
 
-    # HS256 without the secret: ask Supabase Auth (slower, so cache until the token expires)
+
+_user_cache: dict[str, tuple[float, dict]] = {}
+_lock = threading.Lock()
+
+
+def clerk_user(user_id: str) -> dict:
+    """Name, verified phone and email of a Clerk user (Backend API, needs CLERK_SECRET_KEY). Cached 10 min."""
+    secret = get_settings().clerk_secret_key
+    if not secret:
+        return {}
     now = time.time()
     with _lock:
-        hit = _user_cache.get(token)
+        hit = _user_cache.get(user_id)
     if hit and hit[0] > now:
         return hit[1]
-    r = httpx.get(f"{s.supabase_url}/auth/v1/user", timeout=10,
-                  headers={"apikey": s.supabase_publishable_key, "Authorization": f"Bearer {token}"})
-    if r.status_code != 200:
-        raise HTTPException(401, "invalid login token")
-    u = r.json()
-    claims = {"sub": u.get("id"), "phone": u.get("phone"), "aud": "authenticated"}
     try:
-        exp = float(jwt.decode(token, options={"verify_signature": False}).get("exp", now + 60))
-    except jwt.PyJWTError:
-        exp = now + 60
+        r = httpx.get(f"https://api.clerk.com/v1/users/{user_id}", headers={"Authorization": f"Bearer {secret}"}, timeout=10)
+        r.raise_for_status()
+        u = r.json()
+    except Exception as e:
+        log.warning("Clerk user lookup failed: %s", e)
+        return {}
+    def verified(items, field):
+        return [x.get(field) for x in items or [] if (x.get("verification") or {}).get("status") == "verified"]
+    info = {
+        "name": " ".join(x for x in (u.get("first_name"), u.get("last_name")) if x) or None,
+        "phones": verified(u.get("phone_numbers"), "phone_number"),
+        "emails": verified(u.get("email_addresses"), "email_address"),
+    }
     with _lock:
         if len(_user_cache) > 5000:
             _user_cache.clear()
-        _user_cache[token] = (min(exp, now + 3600), claims)
-    return claims
+        _user_cache[user_id] = (now + 600, info)
+    return info
+
+
+def party_for_user(user_id: str) -> dict | None:
+    """The person linked to this Clerk account; auto-links by verified phone if the other side already added them."""
+    p = db.one("SELECT * FROM parties WHERE auth_user_id = ?", user_id)
+    if p:
+        return p
+    for phone in clerk_user(user_id).get("phones", []):
+        p = party_by_phone(phone, unclaimed_only=True)
+        if p:
+            db.update("parties", p["id"], auth_user_id=user_id)
+            return db.party(p["id"])
+    return None
 
 
 # ── access rules ────────────────────────────────────────────────────────
@@ -147,7 +186,7 @@ def access(request: Request) -> None:
         raise HTTPException(401, "login required")
     claims = verify_token(header.split(" ", 1)[1].strip())
     request.state.claims = claims
-    party = party_for_phone(claims.get("phone"))
+    party = party_for_user(claims["sub"])
     request.state.party = party
     if path == "/me":
         return

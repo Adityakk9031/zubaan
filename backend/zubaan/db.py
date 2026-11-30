@@ -163,6 +163,9 @@ def init() -> None:
                 con.execute(stmt)
         con.execute("ALTER TABLE deals ADD COLUMN IF NOT EXISTS leave_allowed_per_month INTEGER")
         con.execute("ALTER TABLE parties ADD COLUMN IF NOT EXISTS created_by INTEGER")
+        con.execute("ALTER TABLE parties ADD COLUMN IF NOT EXISTS auth_user_id TEXT")   # Clerk user id
+        con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_parties_auth_user ON parties(auth_user_id) "
+                    "WHERE auth_user_id IS NOT NULL")
 
 
 def reset() -> None:

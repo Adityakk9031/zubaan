@@ -39,7 +39,10 @@
           "microphonePermission": "Zubaan records the deal so both sides have proof."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "@clerk/expo",
+      "expo-secure-store",
+      "expo-web-browser"
     ],
     "scheme": "zubaan"
   }

@@ -14,10 +14,12 @@ const ROLES: { role: Party['role']; icon: IconName; label: string; color: string
   { role: 'employer', icon: 'home', label: 'मैं घर का मालिक हूँ · I employ at home', color: C.boss },
 ];
 
-/** First login only: who is this phone number? */
+/** First login only: who is this? (thekedar / mazdoor / employer). The mobile number links both sides. */
 export default function Register() {
-  const { session, refresh, signOut } = useAuth();
-  const [name, setName] = useState('');
+  const { account, refresh, signOut } = useAuth();
+  const knownPhone = account?.phones?.[0] ?? '';
+  const [name, setName] = useState(account?.name ?? '');
+  const [phone, setPhone] = useState(knownPhone.replace(/^\+91/, ''));
   const [role, setRole] = useState<Party['role'] | null>(null);
   const [language, setLanguage] = useState<Lang>('hi');
   const [aadhaar, setAadhaar] = useState('');
@@ -27,7 +29,8 @@ export default function Register() {
   const save = async () => {
     setBusy(true); setError(null);
     try {
-      await api.registerMe({ name: name.trim(), role: role!, language, aadhaar_last4: aadhaar.length === 4 ? aadhaar : null });
+      await api.registerMe({ name: name.trim(), role: role!, language, phone: phone || null,
+        aadhaar_last4: aadhaar.length === 4 ? aadhaar : null });
       tap('success');
       await refresh();      // the layout moves to Home once `party` exists
     } catch (e: any) {
@@ -44,12 +47,21 @@ export default function Register() {
       <Screen>
         <Hero>
           <T kind="h1" style={{ color: '#fff' }}>नमस्ते!</T>
-          <T kind="label" style={{ color: '#FFE8D6' }}>{session?.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : ''}</T>
+          <T kind="label" style={{ color: '#FFE8D6' }}>{knownPhone || account?.emails?.[0] || ''}</T>
         </Hero>
 
         <Card>
           <SectionTitle icon="person">आपका नाम · Your name</SectionTitle>
           <TextInput value={name} onChangeText={setName} placeholder="नाम · Name" placeholderTextColor={C.muted} style={input} />
+        </Card>
+
+        <Card>
+          <SectionTitle icon="call">आपका मोबाइल नंबर · Your mobile number</SectionTitle>
+          <TextInput value={phone} onChangeText={(t) => setPhone(t.replace(/[^\d+]/g, '').slice(0, 13))} keyboardType="phone-pad"
+            placeholder="98123 45678" placeholderTextColor={C.muted} style={input} editable={!knownPhone} />
+          <T kind="small">
+            इसी नंबर से ठेकेदार/मज़दूर के सौदे आपके फ़ोन पर आएँगे · Deals the other side made with this number will appear here
+          </T>
         </Card>
 
         <Card>
@@ -89,7 +101,7 @@ export default function Register() {
         ) : null}
 
         <ErrorBox error={error} />
-        <BigButton icon="checkmark" variant="ok" label="शुरू करें · Start" disabled={!name.trim() || !role || busy} onPress={save} />
+        <BigButton icon="checkmark" variant="ok" label="शुरू करें · Start" disabled={!name.trim() || !role || phone.replace(/\D/g, '').length < 10 || busy} onPress={save} />
         <BigButton small icon="log-out" variant="ghost" label="दूसरा नंबर · Use another number" onPress={signOut} />
       </Screen>
     </SafeAreaView>

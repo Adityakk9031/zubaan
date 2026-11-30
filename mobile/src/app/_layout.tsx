@@ -24,20 +24,20 @@ export default function RootLayout() {
 }
 
 /**
- * Login off (no EXPO_PUBLIC_SUPABASE_*): every screen is open.
- * Login on: no session -> /login; session but not registered -> /register; otherwise the app.
+ * Login off (no EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY): every screen is open.
+ * Login on (Clerk): signed out -> /login; signed in but not registered -> /register; otherwise the app.
  */
 function Routes() {
-  const { enabled, ready, session, party } = useAuth();
+  const { enabled, ready, signedIn, party } = useAuth();
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
   if (!ready) return null;
 
-  const inApp = !enabled || (!!session && !!party);
-  const needsLogin = enabled && !session;
-  const needsRegister = enabled && !!session && !party;
+  const inApp = !enabled || (signedIn && !!party);
+  const needsLogin = enabled && !signedIn;
+  const needsRegister = enabled && signedIn && !party;
 
   return (
     <Stack

@@ -26,15 +26,15 @@ services:
         generateValue: true    # protects /health/deep (it spends a few Sarvam credits); copy it from the dashboard
       - key: SIGNING_SECRET
         generateValue: true    # signs audio / PDF / ZIP links
-      # ── login (phone + OTP via Supabase Auth). Leave AUTH_MODE=off until Supabase phone login is set up.
+      # ── login (Clerk). The publishable key is public; the secret key is set in the dashboard.
       - key: AUTH_MODE
-        value: "off"           # off | supabase
-      - key: SUPABASE_URL
-        sync: false            # https://<project-ref>.supabase.co
-      - key: SUPABASE_PUBLISHABLE_KEY
-        sync: false            # sb_publishable_...
-      - key: SUPABASE_JWT_SECRET
-        sync: false            # only for legacy HS256 projects; may stay empty
+        value: clerk            # off | clerk
+      - key: CLERK_PUBLISHABLE_KEY
+        value: pk_test_dWx0aW1hdGUtZ3VwcHktNDgwNS5jbGVyay5hY2NvdW50cy5kZXYk
+      - key: CLERK_SECRET_KEY
+        sync: false             # sk_test_... from dashboard.clerk.com → API keys
+      - key: CLERK_AUTHORIZED_PARTIES
+        value: https://zubaan-app.onrender.com
       - key: MOCK
         value: "false"
       - key: SEED_DEMO
@@ -73,8 +73,6 @@ services:
         destination: /index.html
     envVars:
       - key: EXPO_PUBLIC_API_URL
-        sync: false            # the zubaan-api URL, e.g. https://zubaan-api.onrender.com (baked in at build time)
-      - key: EXPO_PUBLIC_SUPABASE_URL
-        sync: false            # https://<project-ref>.supabase.co   (leave both empty = no login screen)
-      - key: EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-        sync: false            # sb_publishable_...  (publishable only, never the secret key)
+        value: https://zubaan-api.onrender.com
+      - key: EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY
+        value: pk_test_dWx0aW1hdGUtZ3VwcHktNDgwNS5jbGVyay5hY2NvdW50cy5kZXYk

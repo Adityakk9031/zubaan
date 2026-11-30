@@ -177,30 +177,40 @@ class MeIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     role: Literal["worker", "thekedar", "employer", "helper"]
     language: Literal["hi", "od", "bn", "en"] = "hi"
+    phone: str | None = None
     aadhaar_last4: str | None = Field(None, pattern=r"^\d{4}$")
 
 
 @app.get("/me")
 def get_me(request: Request):
-    """Who is logged in. `party` is null until they register (POST /me)."""
+    """Who is logged in. `party` is null until they register (POST /me); `account` is what Clerk knows."""
     claims = getattr(request.state, "claims", None) or {}
-    return {"auth": get_settings().auth_mode, "phone": claims.get("phone"), "party": auth.me(request)}
+    account = auth.clerk_user(claims["sub"]) if claims.get("sub") else {}
+    return {"auth": get_settings().auth_mode, "user_id": claims.get("sub"), "account": account, "party": auth.me(request)}
 
 
 @app.post("/me")
 def register_me(body: MeIn, request: Request):
-    """First login: create (or update) the person for this phone number."""
+    """First login: link this Clerk account to a person (thekedar / mazdoor / employer).
+    If the phone number matches someone the other side already added (and nobody claimed), that person
+    is linked, so their existing deals appear. Otherwise a new person is created."""
     claims = getattr(request.state, "claims", None)
     if not claims:
         raise HTTPException(400, "login is off (AUTH_MODE=off): nothing to register")
-    phone = auth.normalize_phone(claims.get("phone"))
-    if not phone:
-        raise HTTPException(400, "this login has no phone number")
+    uid = claims["sub"]
+    values = body.model_dump(exclude={"phone"}, exclude_none=True)
+    phone = auth.normalize_phone(body.phone) or next(iter(auth.clerk_user(uid).get("phones", [])), None)
     existing = auth.me(request)
     if existing:
-        db.update("parties", existing["id"], **body.model_dump(exclude_none=True))
+        db.update("parties", existing["id"], **values, **({"phone": auth.normalize_phone(phone)} if phone else {}))
         return db.party(existing["id"])
-    return db.party(db.insert("parties", **body.model_dump(), phone=phone))
+    claimable = auth.party_by_phone(phone, unclaimed_only=True) if phone else None
+    if claimable:
+        db.update("parties", claimable["id"], auth_user_id=uid, **values)
+        return db.party(claimable["id"])
+    if phone and auth.party_by_phone(phone):
+        raise HTTPException(409, "this phone number already belongs to another account")
+    return db.party(db.insert("parties", **values, phone=auth.normalize_phone(phone), auth_user_id=uid))
 
 
 # ── deals ───────────────────────────────────────────────────────────────

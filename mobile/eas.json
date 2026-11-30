@@ -11,16 +11,14 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://zubaan-api.onrender.com",
-        "EXPO_PUBLIC_SUPABASE_URL": "",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": ""
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_dWx0aW1hdGUtZ3VwcHktNDgwNS5jbGVyay5hY2NvdW50cy5kZXYk"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://zubaan-api.onrender.com",
-        "EXPO_PUBLIC_SUPABASE_URL": "",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": ""
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_dWx0aW1hdGUtZ3VwcHktNDgwNS5jbGVyay5hY2NvdW50cy5kZXYk"
       }
     }
   }

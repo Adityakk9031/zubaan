@@ -23,7 +23,10 @@
       "predictiveBackGestureEnabled": false,
       "package": "in.zubaan.app",
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
     },
     "web": {
@@ -44,6 +47,17 @@
       "expo-secure-store",
       "expo-web-browser"
     ],
-    "scheme": "zubaan"
+    "scheme": "zubaan",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4b6b29ec-d6a9-4f68-840f-f60103b83da5"
+      }
+    },
+    "owner": "sfzsdfs"
   }
 }

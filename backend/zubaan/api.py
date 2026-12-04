@@ -120,7 +120,8 @@ def _with_balance(d: dict) -> dict:
 @app.get("/health")
 def health():
     """Instant, never touches the DB (Render's health check must not hang). Details: /health/deep."""
-    return {"ok": True, "mock": get_settings().mock, "auth": get_settings().auth_mode, "startup_error": STARTUP_ERROR,
+    return {"ok": True, "version": (os.getenv("RENDER_GIT_COMMIT") or "local")[:7],
+            "mock": get_settings().mock, "auth": get_settings().auth_mode, "startup_error": STARTUP_ERROR,
             "keepalive": keepalive.target_url() if keepalive.enabled() else None}
 
 

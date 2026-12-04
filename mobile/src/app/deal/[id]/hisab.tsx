@@ -10,7 +10,7 @@ import { api } from '../../../lib/api';
 import { speak } from '../../../lib/audio';
 import { useAuth } from '../../../lib/auth';
 import { usePolling } from '../../../lib/usePolling';
-import { rupees, shortDate } from '../../../lib/format';
+import { dueText, rupees, shortDate } from '../../../lib/format';
 import type { Balance, Deal, LedgerEntry, Party, Speech } from '../../../lib/types';
 
 const TYPE: Record<LedgerEntry['type'], { icon: IconName; label: string; color: string }> = {
@@ -101,7 +101,7 @@ export default function Hisab() {
           <T kind="label" style={{ color: '#FFE8D6' }}>कितना बाकी? · Due</T>
           <SpeakButton light onPress={hearBalance} size={48} />
         </View>
-        <T kind="display" style={{ color: '#fff' }}>{rupees(balance?.due)}</T>
+        <T kind="display" style={{ color: '#fff' }}>{dueText(balance?.due)}</T>
         <View style={[s.row, { flexWrap: 'wrap', gap: 8 }]}>
           <Stat icon={ghar ? 'sunny' : 'hammer'} value={`${balance?.days_worked ?? 0}`} label={ghar ? 'दिन' : 'काम के दिन'} />
           {!ghar ? <Stat icon="checkmark-done" value={`${balance?.days_confirmed ?? 0}`} label="पक्के" /> : null}

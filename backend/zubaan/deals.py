@@ -139,7 +139,11 @@ def save_recording(d: dict, party_id: int, kind: str, src: Path, suffix: str,
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / name
         shutil.move(str(src), work)
-        t = stt.transcribe(work, fixture=_mock_fixture(d, party, kind, purpose, field))
+        # Short clips ("haan", one answer, one hisab command) are too short for reliable language detection
+        # (a 2-second Odia "haan, manzoor" came back as Kannada), so pass the speaker's known language.
+        # Deal descriptions are long enough to auto-detect, which also allows code-mixed speech.
+        hint = party["language"] if kind in ("consent", "answer", "log") else None
+        t = stt.transcribe(work, language=hint, fixture=_mock_fixture(d, party, kind, purpose, field))
         storage.put(key, work.read_bytes())
     db.update("recordings", rid, audio_path=key, transcript=t.text, language=t.language)
     return db.one("SELECT * FROM recordings WHERE id=?", rid)

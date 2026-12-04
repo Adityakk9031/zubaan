@@ -9,7 +9,7 @@ import {
 import { api } from '../../../lib/api';
 import { speak } from '../../../lib/audio';
 import { usePolling } from '../../../lib/usePolling';
-import { fullDate, LANG_LABEL, rupees, ROLE_LABEL } from '../../../lib/format';
+import { LANG_LABEL, ROLE_LABEL, dueText, fullDate } from '../../../lib/format';
 import type { Deal, Speech } from '../../../lib/types';
 
 export default function DealCard() {
@@ -87,7 +87,7 @@ export default function DealCard() {
           <Card style={s.row}>
             <View style={{ flex: 1 }}>
               <T kind="small">बाकी · Due · {b.days_worked} दिन</T>
-              <T kind="h1" style={{ color: (b.due ?? 0) > 0 ? C.brand : C.ok }}>{rupees(b.due)}</T>
+              <T kind="h1" style={{ color: (b.due ?? 0) > 0 ? C.brand : C.ok }}>{dueText(b.due)}</T>
             </View>
             <Ionicons name="chevron-forward" size={28} color={C.muted} />
           </Card>

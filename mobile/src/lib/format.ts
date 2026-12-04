@@ -57,3 +57,7 @@ export const workLabel = (w: string | null | undefined) => (w ? (WORK[w.toLowerC
 
 export const fullDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** What's due, never as a negative number: "₹1,200", or "₹100 ज़्यादा मिले" when paid more than earned. */
+export const dueText = (due: number | null | undefined) =>
+  due == null ? '—' : due < 0 ? `${rupees(-due)} ज़्यादा मिले · paid extra` : rupees(due);

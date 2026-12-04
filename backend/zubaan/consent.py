@@ -11,7 +11,7 @@ import unicodedata
 
 from . import phrases
 
-YES = {"haan", "han", "ha", "haa", "हाँ", "हां", "हा", "manzoor", "manjoor", "मंज़ूर", "मंजूर", "theek", "ठीक",
+YES = {"haan", "han", "ha", "haa", "manjur", "manjura", "manzur", "manzoora", "manjoora", "हाँ", "हां", "हा", "manzoor", "manjoor", "मंज़ूर", "मंजूर", "theek", "ठीक",
        "ହଁ", "ହଁ", "ହଉ", "ମଞ୍ଜୁର", "ଠିକ୍", "হ্যাঁ", "হাঁ", "হ্যা", "মঞ্জুর", "ঠিক", "yes", "agreed", "agree", "okay", "ok"}
 NO = {"nahi", "nahin", "नहीं", "नही", "ନା", "ନାହିଁ", "না", "নই", "নাই", "নেহি", "no", "disagree"}
 

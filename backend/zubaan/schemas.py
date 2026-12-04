@@ -26,6 +26,18 @@ _PAYDAY_ALIASES = {
 }
 
 
+# Same job, many words: normalise so both sides' answers compare equal and are spoken in the local word.
+WORK_SYNONYMS = {
+    "bricklaying": "masonry", "brick laying": "masonry", "brickwork": "masonry", "brick work": "masonry",
+    "mason": "masonry", "masonry work": "masonry", "chinai": "masonry",
+    "painter": "painting", "paint work": "painting", "carpenter": "carpentry", "plumber": "plumbing",
+    "electrician": "electrical", "electrical work": "electrical", "labour": "helper", "labourer": "helper",
+    "laborer": "helper", "helper work": "helper", "digging work": "digging", "excavation": "digging",
+    "cook": "cooking", "cleaner": "cleaning", "house cleaning": "cleaning", "domestic work": "household help",
+    "maid": "household help",
+}
+
+
 class RateUnit(str, Enum):
     day = "day"
     week = "week"
@@ -47,6 +59,15 @@ class Terms(BaseModel):
     work_type: str | None = Field(None, description="kind of work, short English, e.g. masonry")
     leave_allowed_per_month: int | None = Field(None, ge=0, le=31, description="paid leave days per month (ghar)")
 
+    @field_validator("rate", "rate_unit", "days", "advance", "advance_cut_per_day", "leave_allowed_per_month",
+                     mode="before")
+    @classmethod
+    def _blank_is_none(cls, v):
+        # "" / "null" / "none" from the model mean "not said"
+        if isinstance(v, str) and v.strip().lower() in ("", "null", "none", "n/a", "-"):
+            return None
+        return v
+
     @field_validator("payday", mode="before")
     @classmethod
     def _norm_payday(cls, v):
@@ -65,12 +86,22 @@ class Terms(BaseModel):
         if v is None:
             return None
         t = " ".join(str(v).split())
-        return t or None
+        if t.lower() in ("", "null", "none", "n/a", "-"):
+            return None
+        return WORK_SYNONYMS.get(t.lower(), t)
 
 
 class SpeakerVersion(Terms):
     """What one speaker said, plus a short verbatim quote backing each non-null field."""
     evidence: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("evidence", mode="before")
+    @classmethod
+    def _drop_empty_evidence(cls, v):
+        # models often write null/"" for fields they had no quote for: just leave those out
+        if not isinstance(v, dict):
+            return {}
+        return {k: str(x) for k, x in v.items() if x not in (None, "")}
 
 
 class DealExtraction(BaseModel):

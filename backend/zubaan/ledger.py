@@ -340,8 +340,12 @@ def balance_text(deal: dict, lang: str) -> str:
     b = balance(deal)
     if b.due is None:
         return phrases.say("advance_left", lang, left=b.advance_remaining)
-    text = phrases.say("balance", lang, days=b.days_worked, earned=b.earned, cut=b.advance_cut,
-                       paid=b.paid, due=b.due)
+    if b.due < 0:   # paid more than earned so far
+        text = phrases.say("overpaid", lang, days=b.days_worked, earned=b.earned, cut=b.advance_cut,
+                           paid=b.paid, extra=-b.due)
+    else:
+        text = phrases.say("balance", lang, days=b.days_worked, earned=b.earned, cut=b.advance_cut,
+                           paid=b.paid, due=b.due)
     if b.days_unconfirmed:
         text += " " + phrases.say("unconfirmed_note", lang, n=b.days_unconfirmed)
     if b.extra_leave_days:

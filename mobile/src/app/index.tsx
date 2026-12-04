@@ -8,7 +8,7 @@ import {
 } from '../components/ui';
 import { api } from '../lib/api';
 import { speak } from '../lib/audio';
-import { rupees, UNIT_LABEL, workLabel } from '../lib/format';
+import { dueText, rupees, UNIT_LABEL, workLabel } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import { useMode } from '../lib/mode';
 import { usePolling } from '../lib/usePolling';
@@ -160,7 +160,7 @@ function DealRow({ deal, meId }: { deal: Deal; meId?: number }) {
         <Pressable onPress={() => router.push(`/deal/${deal.id}`)} style={{ flex: 1 }}>
           <T kind="small">बाकी · Due</T>
           <T kind="h1" style={{ color: (due ?? 0) > 0 ? C.brand : C.ok, fontSize: 32, lineHeight: 40 }}>
-            {due == null ? '—' : rupees(due)}
+            {dueText(due)}
           </T>
         </Pressable>
         <SpeakButton onPress={playBalance} />

@@ -2,6 +2,11 @@
 
 Zubaan is a voice-first app. A daily-wage worker and a thekedar (contractor) each say the deal out loud. Zubaan turns that into a shared, sealed hisab (ledger) and the welfare paperwork that goes with it. Everything is spoken back in each person's own language: Hindi, Odia, Bengali or English.
 
+**Try it:**
+- **Android app:** [download Zubaan-v1.0.0.apk](https://github.com/Adityakk9031/zubaan/releases/latest) from the Releases page.
+- **Web:** https://zubaan-app.onrender.com
+- **Test logins:** `sharma+clerk_test@example.com` (thekedar, mobile `9000000002`) or `ramesh+clerk_test@example.com` (mazdoor, mobile `9000000001`). Code `424242`; no email is sent.
+
 See [DEMO.md](DEMO.md) for the two-phone demo video script.
 
 Everything runs online:
